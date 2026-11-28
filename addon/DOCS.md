@@ -14,7 +14,7 @@ issue, or voice conversation. Replace the file when the token expires.
 For experimental keyring authentication, use `auth_mode: keyring`, save a strong
 single-line unlock password at `keyring_password_file`, and sign in to the CLI
 from a local container shell as UID 1000. See the repository's
-[authentication experiment](https://github.com/joshrmcdaniel/hacs_doordash/blob/main/docs/auth-experiment.md).
+[authentication experiment](https://github.com/joshrmcdaniel/hacs_doordash/blob/master/docs/auth-experiment.md).
 Encrypted keyring persistence is tested; automatic renewal still needs a real
 expiry test. The app does not yet provide a browser login UI.
 

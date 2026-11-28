@@ -1,6 +1,6 @@
 FROM python:3.12-slim-bookworm AS base
 
-ARG BUILD_VERSION=0.1.0
+ARG BUILD_VERSION=master
 ARG BUILD_REVISION=local
 LABEL org.opencontainers.image.source="https://github.com/joshrmcdaniel/hacs_doordash" \
     org.opencontainers.image.title="DoorDash Bridge" \

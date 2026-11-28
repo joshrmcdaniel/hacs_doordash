@@ -20,8 +20,9 @@ HACS installs only Python integration code; it does not ship or execute the CLI
 inside Home Assistant Core. The optional app uses the same bridge and MQTT protocol.
 
 This repository also supplies the Home Assistant app repository metadata. Its app
-pulls `ghcr.io/joshrmcdaniel/doordash-bridge:0.1.0`. The image must be published and
-made public before installation; see [publishing the image](docs/publishing.md).
+pulls `ghcr.io/joshrmcdaniel/doordash-bridge:master`. Pushes to the `master` branch
+build, test, and publish that tag. The GHCR package must be public before installation;
+see [publishing the image](docs/publishing.md).
 The public image installs the pinned official CLI directly from DoorDash on first
 start, verifies its checksum, and caches it in the persistent data volume.
 
@@ -61,6 +62,9 @@ then start it with:
 ```sh
 docker compose -f compose.ghcr.yaml up -d
 ```
+
+To fetch a later `master` build, run `docker compose -f compose.ghcr.yaml pull`
+before `up -d`.
 
 For a private local build with your existing CLI, prepare a build context:
 
@@ -231,6 +235,8 @@ After the GHCR image has been published and made public:
 `repository.yaml` is what makes the URL an app repository. The app's `image` and
 `version` select the GHCR image. The HACS entry installs `custom_components/doordash`.
 These two installations use the same GitHub repository for different components.
+The app currently uses the rolling `master` tag, so later builds need a manual
+image refresh; HA cannot detect a new version while that tag stays unchanged.
 
 ### Optional local app build
 

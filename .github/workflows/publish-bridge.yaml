@@ -6,7 +6,7 @@ name: Build and publish bridge image
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish the tested versioned image to GHCR
+        description: Publish the master image (master branch only)
         type: boolean
         default: true
 
@@ -34,17 +34,17 @@ jobs:
         id: image
         run: |
           python3 - <<'PY'
-          import os, re, tomllib
+          import os
           from pathlib import Path
           import yaml
           app = yaml.safe_load(Path('addon/config.yaml').read_text())
           repository = yaml.safe_load(Path('repository.yaml').read_text())
-          project = tomllib.loads(Path('pyproject.toml').read_text())['project']
+          compose = yaml.safe_load(Path('compose.ghcr.yaml').read_text())
           image, version = app['image'], app['version']
           expected = 'ghcr.io/' + os.environ['GITHUB_REPOSITORY_OWNER'].lower() + '/doordash-bridge'
           assert image == expected, 'Update addon/config.yaml image for your GitHub owner'
-          assert re.fullmatch(r'\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?', version), 'Invalid image version'
-          assert version == project['version'], 'App and Python package versions must match'
+          assert version == 'master', 'The app must use the rolling master image'
+          assert compose['services']['bridge']['image'] == f'{image}:{version}', 'App and Compose image tags must match'
           assert repository['name'] and repository['url'], 'Missing app repository metadata'
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write(f'name={image}\nversion={version}\n')
@@ -72,25 +72,21 @@ jobs:
         run: python3 scripts/verify_public_image.py --skip-build --image "$IMAGE:$VERSION"
 
       - name: Sign in to GHCR
-        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || inputs.publish)
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
 
-      - name: Publish this milestone image
-        if: github.event_name == 'workflow_dispatch' && inputs.publish
+      - name: Publish the master image
+        if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || inputs.publish)
         env:
           IMAGE: ${{ steps.image.outputs.name }}
           VERSION: ${{ steps.image.outputs.version }}
         run: |
-          if docker manifest inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
-            echo 'This image version already exists. Bump the version before publishing changed code.'
-            exit 1
-          fi
           docker push "$IMAGE:$VERSION"
           echo "Published $IMAGE:$VERSION" >> "$GITHUB_STEP_SUMMARY"
           echo 'Make the GHCR package public so Home Assistant can pull it without credentials.' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Sign out of GHCR
-        if: always() && github.event_name == 'workflow_dispatch' && inputs.publish
+        if: always() && github.ref == 'refs/heads/master' && (github.event_name == 'push' || inputs.publish)
         run: docker logout ghcr.io
