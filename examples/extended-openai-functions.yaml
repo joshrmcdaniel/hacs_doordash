@@ -1,0 +1,42 @@
+# Merge these entries into Extended OpenAI Conversation's Functions option.
+# Add to its prompt: "For DoorDash requests, call doordash_load_skill first."
+- spec:
+    name: doordash_load_skill
+    description: Load DoorDash instructions and available accounts before using its tools.
+    parameters:
+      type: object
+      properties: {}
+  function:
+    type: script
+    sequence:
+      - action: doordash.load_skill
+        response_variable: _function_result
+- spec:
+    name: doordash_command
+    description: Read DoorDash status, search, menus or existing-cart previews. Load the skill first.
+    parameters:
+      type: object
+      properties:
+        entry_id:
+          type: string
+          description: Account entry_id returned by doordash_load_skill.
+        command:
+          type: string
+          description: status, refresh, help, or an allowed CLI command path.
+        arguments_json:
+          type: string
+          description: JSON object of options without --. For help use {"command":"search"}.
+        purpose:
+          type: string
+          description: Relevant initiating DoorDash request, without unrelated private context.
+      required: [entry_id, command, arguments_json, purpose]
+  function:
+    type: script
+    sequence:
+      - action: doordash.command
+        data:
+          entry_id: '{{ entry_id }}'
+          command: '{{ command }}'
+          arguments_json: '{{ arguments_json }}'
+          purpose: '{{ purpose }}'
+        response_variable: _function_result

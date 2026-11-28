@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "doordash-hass"
+version = "0.1.0"
+description = "Portable DoorDash bridge for the native Home Assistant custom integration"
+requires-python = ">=3.11"
+dependencies = ["paho-mqtt>=2.1,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "ruff>=0.9,<1"]
+
+[project.scripts]
+doordash-hass = "doordash_hass.__main__:main"
+doordash-container = "doordash_hass.container:main"
+
+[tool.setuptools.packages.find]
+include = ["doordash_hass*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

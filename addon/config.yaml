@@ -1,0 +1,35 @@
+name: DoorDash Bridge
+version: "0.1.0"
+slug: doordash_bridge
+description: Portable read-only dd-cli bridge for the DoorDash HACS integration
+url: https://github.com/joshrmcdaniel/hacs_doordash
+arch: [amd64]
+startup: application
+boot: auto
+init: true
+services:
+  - mqtt:need
+map:
+  - share:ro
+options:
+  account: personal
+  name: DoorDash
+  root_prefix: doordash
+  auth_mode: keyring
+  keyring_password_file: /share/doordash/keyring-password
+  token_file: /share/doordash/dd-cli-token
+  active_interval: 30
+  idle_interval: 300
+  ttl_multiplier: 3
+  tracking_purpose: Show my DoorDash order status in Home Assistant.
+schema:
+  account: match(^[a-z0-9_-]{1,64}$)
+  name: str
+  root_prefix: str
+  auth_mode: list(keyring|token)
+  keyring_password_file: str
+  token_file: str
+  active_interval: int(10,3600)
+  idle_interval: int(30,3600)
+  ttl_multiplier: int(2,10)
+  tracking_purpose: str

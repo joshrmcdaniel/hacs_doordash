@@ -1,0 +1,33 @@
+load_skill:
+  name: Load voice skill
+  description: Return DoorDash tool instructions and accounts enabled for voice access.
+command:
+  name: Read DoorDash
+  description: Read status, search, menus, and existing cart previews through the bridge.
+  fields:
+    entry_id:
+      name: Account
+      description: Configuration entry ID returned by doordash.load_skill.
+      required: true
+      selector:
+        config_entry:
+          integration: doordash
+    command:
+      name: Command
+      description: 'Use status, refresh, help, or a read-only CLI path such as "order preview".'
+      required: true
+      example: status
+      selector:
+        text:
+    arguments_json:
+      name: Arguments
+      description: 'JSON object using long option names without --, e.g. {"store-id":"123"}.'
+      default: '{}'
+      selector:
+        text:
+          multiline: true
+    purpose:
+      name: User purpose
+      description: Relevant initiating request, sent to DoorDash as CLI intent for service reads.
+      selector:
+        text:

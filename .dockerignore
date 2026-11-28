@@ -1,0 +1,12 @@
+*
+!Dockerfile
+!pyproject.toml
+!doordash_hass/
+!doordash_hass/**
+!vendor/
+!vendor/dd-cli/
+!vendor/dd-cli/**
+!scripts/
+!scripts/auth_probe.py
+**/__pycache__
+**/*.pyc

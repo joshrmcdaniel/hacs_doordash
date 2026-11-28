@@ -1,0 +1,30 @@
+[mqtt]
+host = "homeassistant.local"
+port = 1883
+username = "doordash"
+password_file = ".secrets/mqtt-password"
+tls = false
+# ca_file = "/path/to/ca.pem"
+protocol = 5
+root_prefix = "doordash"
+account = "personal"
+name = "DoorDash Personal"
+
+[doordash]
+cli_path = "dd-cli"
+auth_mode = "token"
+# Re-read on every command. In keyring mode, omit this; the env token is unset.
+token_file = ".secrets/dd-cli-token"
+command_timeout = 45
+history_days = 7
+history_limit = 20
+include_group_orders = true
+active_interval = 30
+idle_interval = 300
+ttl_multiplier = 3
+# Explicit refresh resumes checks after a limit.
+max_pending_checks = 10
+max_status_checks = 2880
+data_dir = ".bridge-data"
+# Sent to DoorDash as --intent for background tracking; customize for your use.
+tracking_purpose = "Show my DoorDash order status in Home Assistant."

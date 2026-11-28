@@ -1,0 +1,21 @@
+[mqtt]
+host = "homeassistant.local"
+port = 1883
+username = "doordash"
+password_file = "/run/secrets/mqtt-password"
+protocol = 5
+tls = false
+root_prefix = "doordash"
+account = "personal"
+name = "DoorDash Personal"
+
+[doordash]
+cli_path = "/opt/dd-cli/dd-cli"
+auth_mode = "keyring"
+# Token fallback: set auth_mode = "token" and uncomment this.
+# token_file = "/run/secrets/dd-cli-token"
+active_interval = 30
+idle_interval = 300
+ttl_multiplier = 3
+data_dir = "/data/bridge"
+tracking_purpose = "Show my DoorDash order status in Home Assistant."

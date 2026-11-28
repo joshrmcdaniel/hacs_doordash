@@ -1,0 +1,18 @@
+services:
+  bridge:
+    build: ./build/container
+    platform: linux/amd64
+    image: doordash-hass:local
+    init: true
+    restart: unless-stopped
+    volumes:
+      - ./config.toml:/config/config.toml:ro
+      - ./.secrets:/run/secrets:ro
+      - bridge-data:/data
+    tmpfs:
+      - /run/doordash:mode=0700
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 60s
+volumes:
+  bridge-data:

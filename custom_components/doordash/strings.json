@@ -1,0 +1,29 @@
+{
+  "title": "DoorDash",
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Connect a DoorDash bridge",
+        "description": "Use the account alias and topic prefix configured on your bridge. Home Assistant's existing MQTT connection is used.",
+        "data": {"account": "Account alias", "root_prefix": "Topic prefix", "name": "Name", "voice_enabled": "Enable read-only voice tools"}
+      },
+      "confirm": {
+        "title": "DoorDash bridge discovered",
+        "description": "Set up account {account}?",
+        "data": {"voice_enabled": "Enable read-only voice tools"}
+      }
+    },
+    "error": {"invalid_topic": "Use a topic path without leading slash or wildcards, and a lowercase account alias."},
+    "abort": {"already_configured": "This account is already configured.", "invalid_discovery": "The bridge sent invalid discovery data."}
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "DoorDash options",
+        "description": "Voice tools can read saved addresses, menus, and cart previews. Set polling intervals using the device's configuration entities.",
+        "data": {"voice_enabled": "Enable read-only voice tools"}
+      }
+    }
+  }
+}

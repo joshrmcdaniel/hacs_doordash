@@ -1,0 +1,17 @@
+# An isolated experiment: no MQTT configuration and no DoorDash service calls at startup.
+services:
+  keyring:
+    build: ./build/container
+    platform: linux/amd64
+    image: doordash-hass:local
+    init: true
+    command: ["--keyring-only"]
+    volumes:
+      - ./.secrets/keyring-password:/run/secrets/keyring-password:ro
+      - keyring-test-data:/data
+    tmpfs:
+      - /run/doordash:mode=0700
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  keyring-test-data:
