@@ -19,6 +19,12 @@ The bridge can run on another Docker host or as a local Home Assistant OS app.
 HACS installs only Python integration code; it does not ship or execute the CLI
 inside Home Assistant Core. The optional app uses the same bridge and MQTT protocol.
 
+This repository also supplies the Home Assistant app repository metadata. Its app
+pulls `ghcr.io/joshrmcdaniel/doordash-bridge:0.1.0`. The image must be published and
+made public before installation; see [publishing the image](docs/publishing.md).
+The public image installs the pinned official CLI directly from DoorDash on first
+start, verifies its checksum, and caches it in the persistent data volume.
+
 ## This milestone
 
 - Native order status, merchant, ETA, active-order count, and last-update sensors.
@@ -39,15 +45,24 @@ and arbitrary shell execution are outside this milestone. In particular,
 - MQTT 5 on the bridge for commands; Home Assistant's MQTT client can use 3.1.1 or 5.
 - Docker on an **amd64** machine for the supplied CLI distribution.
 - Access to the official [DoorDash CLI](https://github.com/doordash-oss/doordash-cli).
-  The current adapter was built against **v0.2.6**. Supply its complete extracted
-  Linux amd64 distribution, including `_internal` and the license files.
+  The current adapter uses **v0.2.6**. Published images acquire that version
+  automatically; private local builds can use your complete extracted distribution.
 
 Do not install the unrelated `dd-cli` package from PyPI. The official CLI binary
-stays in the local build context, which is excluded from Git and HACS.
+is kept out of Git, HACS and the public image; each installation gets its own copy.
 
 ## Install the bridge
 
-From this repository:
+For Home Assistant OS, use the [app instructions below](#home-assistant-os-app).
+For another Docker host, once the public image is available, use
+`compose.ghcr.yaml`. Prepare its configuration and secrets as described below,
+then start it with:
+
+```sh
+docker compose -f compose.ghcr.yaml up -d
+```
+
+For a private local build with your existing CLI, prepare a build context:
 
 ```sh
 python3 scripts/prepare_bundle.py --cli-dir ./dd-cli-v0.2.6-linux-amd64
@@ -61,6 +76,13 @@ Save the MQTT password in `.secrets/mqtt-password`, readable only by its owner.
 Use broker TLS where appropriate. The bridge account needs access to its
 `doordash/<account>/...` topics; Home Assistant needs the corresponding access.
 Voice responses can contain addresses and cart details, so keep this broker private.
+
+For the prebuilt image, copying `examples/container.toml` to `config.toml` and
+creating `.secrets` is sufficient; skip `prepare_bundle.py`. The commands below
+use the local-build Compose file. Add `-f compose.ghcr.yaml` after `docker compose`
+when using the published image, and omit `--build`.
+For the login helper with that image, use
+`python3 scripts/container_login.py --compose-file compose.ghcr.yaml`.
 
 Choose an authentication mode:
 
@@ -194,7 +216,23 @@ options on demand. The bridge supplies CLI provenance from `purpose`; DoorDash
 may review that intent text. A preview can inspect an existing cart but cannot
 create one in this milestone.
 
-## Home Assistant OS app wrapper
+## Home Assistant OS app
+
+After the GHCR image has been published and made public:
+
+1. Go to **Settings → Apps → Install app → ⋮ → Repositories**.
+2. Add `https://github.com/joshrmcdaniel/hacs_doordash`.
+3. Install **DoorDash Bridge** from **DoorDash for Home Assistant**.
+4. Configure authentication as described in [the app documentation](addon/DOCS.md)
+   and start it. The app obtains MQTT details from Supervisor automatically.
+5. Install the native integration through HACS separately, restart HA, and accept
+   the discovered DoorDash account.
+
+`repository.yaml` is what makes the URL an app repository. The app's `image` and
+`version` select the GHCR image. The HACS entry installs `custom_components/doordash`.
+These two installations use the same GitHub repository for different components.
+
+### Optional local app build
 
 Generate the local app from the same sources and your own CLI distribution:
 
@@ -220,6 +258,7 @@ step. A convenient app login UI is outside this milestone.
 ```sh
 python3 -m unittest discover -s tests -v
 python3 scripts/verify_containers.py
+python3 scripts/verify_public_image.py
 ```
 
 The second command builds a test image, exercises a private keyring and isolated
@@ -228,6 +267,10 @@ invented data, requires Docker, downloads images, and removes its test container
 network, volume and build context. It saves logs/results in ignored `.test-results`.
 Use `--ha-only` to repeat just the HA check. It never signs in to DoorDash or touches
 your running HA instance.
+
+`verify_public_image.py` checks the public build separately: it contains no bundled
+CLI, downloads and verifies the official archive on first use, and reuses the cache
+offline after container recreation. It leaves no test containers or data volumes.
 
 For Python execution outside Docker, install this project with Python 3.11+ and
 `pip install -e .`, then use `doordash-hass --config config.toml`. See

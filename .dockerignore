@@ -8,5 +8,7 @@
 !vendor/dd-cli/**
 !scripts/
 !scripts/auth_probe.py
+!container/
+!container/dd-cli
 **/__pycache__
 **/*.pyc

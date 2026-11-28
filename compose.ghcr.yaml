@@ -1,0 +1,18 @@
+# Run this independently: docker compose -f compose.ghcr.yaml up -d
+services:
+  bridge:
+    image: ghcr.io/joshrmcdaniel/doordash-bridge:0.1.0
+    platform: linux/amd64
+    init: true
+    restart: unless-stopped
+    volumes:
+      - ./config.toml:/config/config.toml:ro
+      - ./.secrets:/run/secrets:ro
+      - bridge-data:/data
+    tmpfs:
+      - /run/doordash:mode=0700
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 60s
+volumes:
+  bridge-data:

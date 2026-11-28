@@ -12,12 +12,13 @@ import threading
 import time
 from pathlib import Path
 
+from .cli_distribution import DistributionError, resolve_cli
 from .config import load_app_config, load_config
 from .runtime import Runtime
 
 
 def prepare_directories():
-    for path in ("/data/bridge", "/data/keyring", "/data/config", "/run/doordash"):
+    for path in ("/data/bridge", "/data/keyring", "/data/config", "/data/cli", "/run/doordash"):
         directory = Path(path)
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         if os.getuid() == 0:
@@ -93,7 +94,9 @@ def start_keyring(password: bytes):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=Path("/config/config.toml"))
-    parser.add_argument("--app", action="store_true")
+    parser.add_argument(
+        "--app", action="store_true", default=os.environ.get("DOORDASH_MODE") == "app"
+    )
     parser.add_argument(
         "--keyring-only", action="store_true", help="Run the isolated auth experiment"
     )
@@ -120,6 +123,8 @@ def main():
             if not password or b"\n" in password or b"\x00" in password:
                 raise ValueError("Use a nonempty single-line keyring password")
         prepare_directories()
+        if config and config.cli_path in ("dd-cli", "/opt/dd-cli/dd-cli"):
+            config.cli_path = str(resolve_cli())
         if keyring:
             bus = start_keyring(password)
             password = None
@@ -137,6 +142,9 @@ def main():
             while not stop.wait(1):
                 if bus.poll() is not None:
                     raise RuntimeError("D-Bus exited")
+    except DistributionError as exc:
+        print(f"DoorDash CLI setup failed: {exc}", file=sys.stderr)
+        sys.exit(1)
     except Exception as exc:
         # Captured process failures may contain credentials; never print exception text.
         print(

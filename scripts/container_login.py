@@ -11,11 +11,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--experiment", action="store_true", help="Use compose.keyring.yaml")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--experiment", action="store_true", help="Use compose.keyring.yaml")
+    mode.add_argument("--compose-file", type=Path, help="For example, compose.ghcr.yaml")
     args = parser.parse_args()
     compose = ["docker", "compose"]
     if args.experiment:
         compose.extend(["-f", "compose.keyring.yaml"])
+    elif args.compose_file:
+        compose.extend(["-f", str(args.compose_file)])
     service = "keyring" if args.experiment else "bridge"
     command = [
         *compose,

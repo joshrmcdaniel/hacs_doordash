@@ -30,14 +30,22 @@ def prepare(cli_dir: Path, destination: Path, app=False):
     )
     (destination / "scripts").mkdir()
     shutil.copy2(ROOT / "scripts/auth_probe.py", destination / "scripts/auth_probe.py")
+    (destination / "container").mkdir()
+    shutil.copy2(ROOT / "container/dd-cli", destination / "container/dd-cli")
     vendor = destination / "vendor/dd-cli"
     shutil.copytree(cli_dir, vendor, symlinks=False)
     if candidates[0].name != "dd-cli":
         (vendor / candidates[0].name).rename(vendor / "dd-cli")
-    if app:
-        shutil.copy2(ROOT / "addon/config.yaml", destination / "config.yaml")
-        with (destination / "Dockerfile").open("a") as file:
+    with (destination / "Dockerfile").open("a") as file:
+        file.write("\nFROM bundled AS local\n")
+        if app:
             file.write('\nCMD ["--app"]\n')
+    if app:
+        # A generated local app must build its bundled image instead of pulling GHCR.
+        config = (ROOT / "addon/config.yaml").read_text()
+        (destination / "config.yaml").write_text(
+            "\n".join(line for line in config.splitlines() if not line.startswith("image:")) + "\n"
+        )
     print(f"Prepared {'HA local app' if app else 'Docker'} context: {destination}")
 
 

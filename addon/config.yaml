@@ -3,10 +3,14 @@ version: "0.1.0"
 slug: doordash_bridge
 description: Portable read-only dd-cli bridge for the DoorDash HACS integration
 url: https://github.com/joshrmcdaniel/hacs_doordash
+image: ghcr.io/joshrmcdaniel/doordash-bridge
 arch: [amd64]
 startup: application
 boot: auto
 init: true
+timeout: 60
+environment:
+  DOORDASH_MODE: app
 services:
   - mqtt:need
 map:
