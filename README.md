@@ -1,5 +1,7 @@
 # DoorDash for Home Assistant
 
+**VERY EARLY DEVELOPMENT, NOT STABLE**
+
 Native Home Assistant entities and read-only voice tools, backed by the official
 DoorDash CLI running in a portable MQTT bridge. This is the first implementation
 milestone.
