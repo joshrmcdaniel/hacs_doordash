@@ -1,5 +1,5 @@
 name: DoorDash Bridge
-version: "master"
+version: "0.1.0"
 slug: doordash_bridge
 description: Portable read-only dd-cli bridge for the DoorDash HACS integration
 url: https://github.com/joshrmcdaniel/hacs_doordash

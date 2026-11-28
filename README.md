@@ -2,9 +2,8 @@
 
 **VERY EARLY DEVELOPMENT, NOT STABLE**
 
-Native Home Assistant entities and read-only voice tools, backed by the official
-DoorDash CLI running in a portable MQTT bridge. This is the first implementation
-milestone.
+Unofficial Home Assistant integration with native entities and read-only voice
+tools. **Requires access to dd-cli**
 
 ```mermaid
 flowchart LR
@@ -20,11 +19,15 @@ HACS installs only Python integration code; it does not ship or execute the CLI
 inside Home Assistant Core. The optional app uses the same bridge and MQTT protocol.
 
 This repository also supplies the Home Assistant app repository metadata. Its app
-pulls `ghcr.io/joshrmcdaniel/doordash-bridge:master`. Pushes to the `master` branch
-build, test, and publish that tag. The GHCR package must be public before installation;
+pulls `ghcr.io/joshrmcdaniel/doordash-bridge:0.1.0`. Publishing the matching GitHub
+release builds, tests, and publishes that image. Pushes to `master` run checks
+without publishing. The GHCR package must be public before installation;
 see [publishing the image](docs/publishing.md).
 The public image installs the pinned official CLI directly from DoorDash on first
 start, verifies its checksum, and caches it in the persistent data volume.
+
+See [the changelog](CHANGELOG.md) and [0.1.0 release notes](RELEASE.md) for the
+included features, requirements, and upgrade steps.
 
 ## This milestone
 
@@ -63,8 +66,8 @@ then start it with:
 docker compose -f compose.ghcr.yaml up -d
 ```
 
-To fetch a later `master` build, run `docker compose -f compose.ghcr.yaml pull`
-before `up -d`.
+When updating, use the new version's `compose.ghcr.yaml`, then run
+`docker compose -f compose.ghcr.yaml pull` before `up -d`.
 
 For a private local build with your existing CLI, prepare a build context:
 
@@ -141,10 +144,10 @@ For local testing, copy `custom_components/doordash` into
 Alternatively, run `python3 scripts/package_hacs.py` and extract the generated
 `dist/hacs_doordash-0.1.0.zip` into the HA config directory.
 
-Once this repository is available on GitHub, add
-`joshrmcdaniel/hacs_doordash` as a HACS custom repository of type **Integration**,
-download DoorDash, and restart Home Assistant. Publishing a GitHub release is not
-needed to use a default-branch milestone through HACS.
+Add `joshrmcdaniel/hacs_doordash` as a HACS custom repository of type **Integration**,
+download the `0.1.0` release, and restart Home Assistant. For an existing
+default-branch installation, use HACS **Redownload** to select the release if
+an update is not offered.
 
 With the default prefix, the retained discovery message offers a DoorDash account
 under **Settings → Devices & services**. Confirm it. For a custom root prefix,
@@ -235,8 +238,6 @@ After the GHCR image has been published and made public:
 `repository.yaml` is what makes the URL an app repository. The app's `image` and
 `version` select the GHCR image. The HACS entry installs `custom_components/doordash`.
 These two installations use the same GitHub repository for different components.
-The app currently uses the rolling `master` tag, so later builds need a manual
-image refresh; HA cannot detect a new version while that tag stays unchanged.
 
 ### Optional local app build
 
@@ -254,10 +255,8 @@ password at the configured `/share/doordash/...` paths. It obtains MQTT connecti
 details through the Supervisor's MQTT service. The native HACS integration is
 still installed separately. See the [HA local-app guide](https://contributors.home-assistant.io/apps/first-app/).
 
-The wrapper configuration and generated build context are prepared; installing
-this wrapper under Supervisor has not yet been tested. Its keyring login needs a
-local container shell on the HA host; token mode avoids that initial interactive
-step. A convenient app login UI is outside this milestone.
+Keyring login needs a local container shell on the HA host; token mode avoids
+that initial interactive step. A convenient app login UI is outside this milestone.
 
 ## Development and checks
 

@@ -3,12 +3,9 @@ name: Build and publish bridge image
 "on":
   push:
     branches: [master]
+  release:
+    types: [published]
   workflow_dispatch:
-    inputs:
-      publish:
-        description: Publish the master image (master branch only)
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -34,18 +31,31 @@ jobs:
         id: image
         run: |
           python3 - <<'PY'
-          import os
+          import json, os, re, tomllib
           from pathlib import Path
           import yaml
+          from doordash_hass import __version__
           app = yaml.safe_load(Path('addon/config.yaml').read_text())
           repository = yaml.safe_load(Path('repository.yaml').read_text())
           compose = yaml.safe_load(Path('compose.ghcr.yaml').read_text())
+          integration = json.loads(Path('custom_components/doordash/manifest.json').read_text())
+          project = tomllib.loads(Path('pyproject.toml').read_text())['project']
           image, version = app['image'], app['version']
           expected = 'ghcr.io/' + os.environ['GITHUB_REPOSITORY_OWNER'].lower() + '/doordash-bridge'
           assert image == expected, 'Update addon/config.yaml image for your GitHub owner'
-          assert version == 'master', 'The app must use the rolling master image'
+          assert re.fullmatch(r'\d+\.\d+\.\d+', version), 'Use a numbered app version'
+          for source, value in {
+              'manifest.json': integration['version'],
+              'pyproject.toml': project['version'],
+              'doordash_hass.__version__': __version__,
+          }.items():
+              assert value == version, f'{source} must match app version {version}'
+          assert f'ARG BUILD_VERSION={version}\n' in Path('Dockerfile').read_text(), 'Dockerfile version must match'
           assert compose['services']['bridge']['image'] == f'{image}:{version}', 'App and Compose image tags must match'
           assert repository['name'] and repository['url'], 'Missing app repository metadata'
+          if os.environ['GITHUB_EVENT_NAME'] == 'release':
+              ref = os.environ['GITHUB_REF']
+              assert ref in (f'refs/tags/{version}', f'refs/tags/v{version}'), 'Release tag must match component versions'
           with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
               output.write(f'name={image}\nversion={version}\n')
           PY
@@ -54,6 +64,7 @@ jobs:
         run: |
           python3 -m unittest discover -s tests -v
           ruff check doordash_hass custom_components scripts tests
+          python3 scripts/package_hacs.py
 
       - name: Build the public image
         env:
@@ -72,21 +83,31 @@ jobs:
         run: python3 scripts/verify_public_image.py --skip-build --image "$IMAGE:$VERSION"
 
       - name: Sign in to GHCR
-        if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || inputs.publish)
+        if: github.event_name == 'release'
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
 
-      - name: Publish the master image
-        if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || inputs.publish)
+      - name: Publish the versioned image
+        if: github.event_name == 'release'
         env:
           IMAGE: ${{ steps.image.outputs.name }}
           VERSION: ${{ steps.image.outputs.version }}
         run: |
-          docker push "$IMAGE:$VERSION"
+          if docker manifest inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
+            docker pull "$IMAGE:$VERSION"
+            revision=$(docker image inspect --format='{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$IMAGE:$VERSION")
+            if [ "$revision" != "$GITHUB_SHA" ]; then
+              echo 'This version is already published from another commit. Use a new version.'
+              exit 1
+            fi
+            echo 'This commit is already published; keeping the existing image.'
+          else
+            docker push "$IMAGE:$VERSION"
+          fi
           echo "Published $IMAGE:$VERSION" >> "$GITHUB_STEP_SUMMARY"
           echo 'Make the GHCR package public so Home Assistant can pull it without credentials.' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Sign out of GHCR
-        if: always() && github.ref == 'refs/heads/master' && (github.event_name == 'push' || inputs.publish)
+        if: always() && github.event_name == 'release'
         run: docker logout ghcr.io

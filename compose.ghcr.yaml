@@ -1,7 +1,7 @@
 # Run this independently: docker compose -f compose.ghcr.yaml up -d
 services:
   bridge:
-    image: ghcr.io/joshrmcdaniel/doordash-bridge:master
+    image: ghcr.io/joshrmcdaniel/doordash-bridge:0.1.0
     platform: linux/amd64
     init: true
     restart: unless-stopped

@@ -19,7 +19,7 @@ class DoorDashEntity(CoordinatorEntity):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.base)},
             name=coordinator.entry.title,
-            manufacturer="DoorDash",
+            manufacturer="joshrmcdaniel",
             model="dd-cli MQTT bridge",
         )
 
